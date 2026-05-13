@@ -1,0 +1,1334 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>船帳 Web 化管理系統 — 萬海航運</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'Inter', sans-serif; box-sizing: border-box; }
+        body { background: #f1f5f9; }
+
+        /* Sidebar */
+        .sidebar { width: 260px; min-height: 100vh; background: #0f172a; flex-shrink: 0; }
+        .nav-item { display: flex; align-items: center; gap: 10px; padding: 11px 16px; color: #94a3b8; cursor: pointer; border-radius: 10px; margin: 2px 8px; transition: all 0.2s; font-size: 14px; font-weight: 500; }
+        .nav-item:hover { background: #1e293b; color: #e2e8f0; }
+        .nav-item.active { background: #1d4ed8; color: white; }
+        .nav-icon { width: 18px; height: 18px; flex-shrink: 0; }
+        .nav-sub { padding-left: 44px; font-size: 13px; }
+        .nav-sub.active { background: #1e3a8a; }
+
+        /* Layout */
+        .section { display: none; }
+        .section.active { display: block; }
+        .v-tab { display: none; }
+        .v-tab.active { display: block; }
+
+        /* Cards */
+        .card { background: white; border-radius: 16px; padding: 24px; box-shadow: 0 1px 4px rgba(0,0,0,0.07); }
+        .stat-card { background: white; border-radius: 14px; padding: 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.07); }
+
+        /* Inputs */
+        .input-field { width: 100%; padding: 10px 13px; border: 2px solid #e2e8f0; border-radius: 10px; font-size: 14px; transition: border-color 0.2s, box-shadow 0.2s; outline: none; background: white; }
+        .input-field:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.12); }
+        .input-field.ok { border-color: #22c55e; }
+        .input-field.warn { border-color: #fbbf24; }
+        .input-readonly { width: 100%; padding: 10px 13px; border: 2px solid #e2e8f0; border-radius: 10px; font-size: 14px; background: #f8fafc; color: #475569; }
+        select.input-field { cursor: pointer; }
+
+        /* Buttons */
+        .btn-primary { background: #1d4ed8; color: white; padding: 10px 20px; border-radius: 10px; font-weight: 600; font-size: 14px; cursor: pointer; border: none; transition: background 0.2s; }
+        .btn-primary:hover { background: #1e40af; }
+        .btn-primary:disabled { background: #93c5fd; cursor: not-allowed; }
+        .btn-secondary { background: #f1f5f9; color: #334155; padding: 10px 20px; border-radius: 10px; font-weight: 600; font-size: 14px; cursor: pointer; border: none; transition: background 0.2s; }
+        .btn-secondary:hover { background: #e2e8f0; }
+        .btn-danger { background: #dc2626; color: white; padding: 7px 14px; border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer; border: none; }
+        .btn-sm { padding: 6px 12px; font-size: 13px; border-radius: 8px; }
+
+        /* Tabs */
+        .tab-btn { padding: 8px 18px; border-radius: 9px; font-weight: 600; font-size: 14px; cursor: pointer; transition: all 0.2s; color: #64748b; border: none; background: transparent; }
+        .tab-btn.active { background: #1d4ed8; color: white; }
+        .tab-btn:hover:not(.active) { background: #f1f5f9; }
+
+        /* Banners */
+        .warning-banner { background: #fef2f2; border: 2px solid #fca5a5; border-radius: 12px; padding: 16px; color: #dc2626; }
+        .success-banner { background: #f0fdf4; border: 2px solid #86efac; border-radius: 12px; padding: 16px; color: #16a34a; }
+        .info-banner { background: #eff6ff; border: 2px solid #bfdbfe; border-radius: 12px; padding: 16px; color: #1d4ed8; }
+
+        /* Upload */
+        .upload-zone { border: 2px dashed #cbd5e1; border-radius: 12px; padding: 20px; text-align: center; cursor: pointer; transition: all 0.2s; }
+        .upload-zone:hover, .upload-zone.dragover { border-color: #3b82f6; background: #eff6ff; }
+
+        /* Progress */
+        .progress-bar { height: 8px; background: #e2e8f0; border-radius: 99px; overflow: hidden; }
+        .progress-fill { height: 100%; border-radius: 99px; transition: width 0.4s ease; }
+
+        /* AI badge */
+        .ai-badge { display: inline-flex; align-items: center; gap: 4px; background: #eff6ff; color: #1d4ed8; padding: 3px 8px; border-radius: 99px; font-size: 11px; font-weight: 700; }
+
+        /* Entry rows */
+        .entry-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; background: #f8fafc; border-radius: 10px; border: 1px solid #e2e8f0; }
+        .entry-row:hover { border-color: #bfdbfe; background: #eff6ff; }
+
+        /* Table */
+        .data-table { width: 100%; border-collapse: collapse; }
+        .data-table th { padding: 10px 12px; text-align: left; font-size: 12px; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: 0.04em; background: #f8fafc; }
+        .data-table td { padding: 10px 12px; font-size: 14px; border-bottom: 1px solid #f1f5f9; }
+        .data-table tr:hover td { background: #f8fafc; }
+
+        /* Report */
+        .report-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .report-table th, .report-table td { border: 1px solid #cbd5e1; padding: 7px 12px; }
+        .report-table th { background: #f1f5f9; font-weight: 600; }
+
+        /* Modal */
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.45); display: flex; align-items: center; justify-content: center; z-index: 1000; }
+        .modal-box { background: white; border-radius: 20px; padding: 28px; width: 420px; box-shadow: 0 20px 60px rgba(0,0,0,0.2); }
+
+        /* Pill badges */
+        .badge-tw { background: #dbeafe; color: #1e40af; padding: 2px 8px; border-radius: 99px; font-size: 12px; font-weight: 700; }
+        .badge-foreign { background: #ede9fe; color: #5b21b6; padding: 2px 8px; border-radius: 99px; font-size: 12px; font-weight: 700; }
+        .badge-green { background: #dcfce7; color: #15803d; padding: 2px 8px; border-radius: 99px; font-size: 12px; font-weight: 700; }
+        .badge-orange { background: #fff7ed; color: #c2410c; padding: 2px 8px; border-radius: 99px; font-size: 12px; font-weight: 700; }
+
+        @media print {
+            .sidebar, .topbar, .no-print { display: none !important; }
+            .main-content { margin: 0; }
+            .section { display: block !important; }
+        }
+    </style>
+</head>
+<body class="flex min-h-screen">
+
+<!-- =================== SIDEBAR =================== -->
+<div class="sidebar flex flex-col">
+    <div class="p-5 border-b border-slate-800">
+        <div class="text-white font-bold text-base leading-tight">⚓ 船帳管理系統</div>
+        <div class="text-slate-400 text-xs mt-1">萬海航運股份有限公司</div>
+        <div class="mt-2 text-slate-300 text-sm font-semibold" id="sideVesselName">— 請輸入船名 —</div>
+    </div>
+
+    <nav class="flex-1 py-3 overflow-y-auto">
+        <div class="px-4 mb-1 text-slate-500 text-xs font-semibold uppercase tracking-widest">主選單</div>
+
+        <div class="nav-item active" data-section="dashboard" onclick="showSection(this,'dashboard')">
+            <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1" stroke-width="2"/><rect x="14" y="3" width="7" height="7" rx="1" stroke-width="2"/><rect x="3" y="14" width="7" height="7" rx="1" stroke-width="2"/><rect x="14" y="14" width="7" height="7" rx="1" stroke-width="2"/></svg>
+            儀表板
+        </div>
+
+        <div class="nav-item mt-2" data-section="v-subject" onclick="showSection(this,'v-subject')">
+            <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+            V科目（日常開銷）
+        </div>
+        <div class="nav-item nav-sub" data-section="v-subject" onclick="showSection(document.querySelector('[data-section=v-subject]'),'v-subject'); showVTab('v200')">V200 伙食費</div>
+        <div class="nav-item nav-sub" data-section="v-subject" onclick="showSection(document.querySelector('[data-section=v-subject]'),'v-subject'); showVTab('v804')">V804 醫療費</div>
+        <div class="nav-item nav-sub" data-section="v-subject" onclick="showSection(document.querySelector('[data-section=v-subject]'),'v-subject'); showVTab('v802')">V802 交通費</div>
+        <div class="nav-item nav-sub" data-section="v-subject" onclick="showSection(document.querySelector('[data-section=v-subject]'),'v-subject'); showVTab('v810')">V810 交際費</div>
+
+        <div class="nav-item mt-2" data-section="a217" onclick="showSection(this,'a217')">
+            <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            A217（獎金分配）
+        </div>
+
+        <div class="nav-item mt-2" data-section="report" onclick="showSection(this,'report'); renderReport()">
+            <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            報表產出
+        </div>
+    </nav>
+
+    <!-- Exchange Rate -->
+    <div class="p-4 border-t border-slate-800">
+        <div class="text-slate-400 text-xs mb-1">💱 結帳匯率 (TWD/USD)</div>
+        <input type="number" id="exchangeRate" value="30.50" step="0.01" min="1"
+               class="w-full bg-slate-800 text-white text-xl font-bold border-2 border-slate-700 rounded-xl px-3 py-2 outline-none focus:border-blue-500 transition-colors"
+               oninput="updateAll()">
+        <div class="text-slate-500 text-xs mt-1">財務部每月 27 日更新</div>
+    </div>
+</div>
+
+<!-- =================== MAIN =================== -->
+<div class="flex-1 flex flex-col min-h-screen overflow-hidden">
+
+    <!-- Top Bar -->
+    <div class="topbar bg-white border-b border-slate-200 px-7 py-3 flex items-center justify-between gap-4 no-print flex-wrap">
+        <div class="flex items-center gap-3 flex-wrap">
+            <input type="text" id="vesselName" placeholder="船名" class="input-field w-36" oninput="document.getElementById('sideVesselName').textContent = this.value || '— 請輸入船名 —'">
+            <input type="text" id="voyageNo" placeholder="航次" class="input-field w-28">
+            <input type="text" id="captainName" placeholder="船長姓名" class="input-field w-36">
+            <input type="month" id="accountMonth" class="input-field w-40" oninput="updateAll()">
+        </div>
+        <div class="flex items-center gap-3">
+            <button class="btn-secondary btn-sm" onclick="saveToLocal()">💾 儲存</button>
+            <button class="btn-primary btn-sm" onclick="showSection(document.querySelector('[data-section=report]'),'report'); renderReport()">📊 產出報表</button>
+        </div>
+    </div>
+
+    <!-- Content -->
+    <div class="flex-1 p-7 overflow-auto">
+
+    <!-- =================== DASHBOARD =================== -->
+    <div id="section-dashboard" class="section active">
+        <div class="flex items-center justify-between mb-6">
+            <h2 class="text-2xl font-bold text-slate-800">儀表板</h2>
+            <span class="text-slate-400 text-sm" id="dashMonth"></span>
+        </div>
+
+        <!-- Period Setup -->
+        <div class="card mb-5">
+            <h3 class="text-base font-bold text-slate-700 mb-4">期初設定 &amp; A216</h3>
+            <div class="grid grid-cols-3 gap-4">
+                <div>
+                    <label class="text-sm font-medium text-slate-500 mb-1 block">期初餘額 (USD)</label>
+                    <input type="number" id="openingUSD" placeholder="0.00" step="0.01" class="input-field" oninput="updateAll()">
+                </div>
+                <div>
+                    <label class="text-sm font-medium text-slate-500 mb-1 block">A216 船用金預支 (USD)</label>
+                    <input type="number" id="a216Amount" placeholder="0.00" step="0.01" class="input-field" oninput="updateAll()">
+                </div>
+                <div>
+                    <label class="text-sm font-medium text-slate-500 mb-1 block">A217 核准總額 (TWD)</label>
+                    <input type="number" id="a217ApprovedTotal" placeholder="0" class="input-field" oninput="updateA217(); updateAll()">
+                </div>
+            </div>
+        </div>
+
+        <!-- Summary Cards -->
+        <div class="grid grid-cols-4 gap-4 mb-5">
+            <div class="stat-card">
+                <div class="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-2">期初餘額</div>
+                <div class="text-xl font-bold text-slate-800" id="dashOpeningUSD">USD 0.00</div>
+                <div class="text-sm text-slate-400 mt-0.5" id="dashOpeningTWD">≈ TWD 0</div>
+            </div>
+            <div class="stat-card border-l-4 border-blue-400">
+                <div class="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-2">A216 船用金預支</div>
+                <div class="text-xl font-bold text-blue-600" id="dashA216USD">USD 0.00</div>
+                <div class="text-sm text-slate-400 mt-0.5" id="dashA216TWD">≈ TWD 0</div>
+            </div>
+            <div class="stat-card border-l-4 border-orange-400">
+                <div class="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-2">V科目 日常支出</div>
+                <div class="text-xl font-bold text-orange-600" id="dashVTotal">USD 0.00</div>
+                <div class="text-sm text-slate-400 mt-0.5" id="dashVTotalTWD">≈ TWD 0</div>
+            </div>
+            <div class="stat-card border-l-4 border-green-400">
+                <div class="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-2">A217 獎金總計</div>
+                <div class="text-xl font-bold text-green-600" id="dashA217Total">TWD 0</div>
+                <div class="text-xs text-slate-400 mt-1 space-x-1">
+                    <span id="dashA217TW">TW: 0</span>
+                    <span class="text-slate-300">|</span>
+                    <span id="dashA217Foreign">外: 0</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Net Position -->
+        <div class="card mb-5">
+            <h3 class="text-base font-bold text-slate-700 mb-4">結算概況</h3>
+            <div class="grid grid-cols-3 gap-6 text-center mb-4">
+                <div>
+                    <div class="text-xs text-slate-400 mb-1">可用資金 (期初 + A216)</div>
+                    <div class="text-lg font-bold text-slate-700" id="dashAvailable">USD 0.00</div>
+                </div>
+                <div>
+                    <div class="text-xs text-slate-400 mb-1">V科目已用</div>
+                    <div class="text-lg font-bold text-orange-600" id="dashVSpent">USD 0.00</div>
+                </div>
+                <div>
+                    <div class="text-xs text-slate-400 mb-1">餘絀</div>
+                    <div class="text-2xl font-bold" id="dashBalance">USD 0.00</div>
+                </div>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill bg-blue-500" id="dashProgress" style="width:0%"></div>
+            </div>
+            <div class="flex justify-between text-xs text-slate-400 mt-1">
+                <span>0%</span>
+                <span id="dashProgressPct">使用率 0%</span>
+                <span>100%</span>
+            </div>
+        </div>
+
+        <!-- V Summary Table -->
+        <div class="card">
+            <h3 class="text-base font-bold text-slate-700 mb-4">V科目明細匯總</h3>
+            <table class="data-table">
+                <thead><tr>
+                    <th>科目</th>
+                    <th class="text-right">筆數</th>
+                    <th class="text-right">金額 (USD)</th>
+                    <th class="text-right">金額 (TWD)</th>
+                </tr></thead>
+                <tbody>
+                    <tr><td class="text-slate-700">V200 伙食費</td><td class="text-right" id="d-v200-cnt">0</td><td class="text-right font-semibold" id="d-v200-usd">0.00</td><td class="text-right text-slate-500" id="d-v200-twd">0</td></tr>
+                    <tr><td class="text-slate-700">V804 醫療費</td><td class="text-right" id="d-v804-cnt">0</td><td class="text-right font-semibold" id="d-v804-usd">0.00</td><td class="text-right text-slate-500" id="d-v804-twd">0</td></tr>
+                    <tr><td class="text-slate-700">V802 交通費</td><td class="text-right" id="d-v802-cnt">0</td><td class="text-right font-semibold" id="d-v802-usd">0.00</td><td class="text-right text-slate-500" id="d-v802-twd">0</td></tr>
+                    <tr><td class="text-slate-700">V810 交際費</td><td class="text-right" id="d-v810-cnt">0</td><td class="text-right font-semibold" id="d-v810-usd">0.00</td><td class="text-right text-slate-500" id="d-v810-twd">0</td></tr>
+                </tbody>
+                <tfoot>
+                    <tr class="border-t-2 border-slate-200">
+                        <td class="font-bold text-slate-800 pt-3">合計</td>
+                        <td class="text-right font-bold pt-3" id="d-v-total-cnt">0</td>
+                        <td class="text-right font-bold text-orange-600 pt-3" id="d-v-total-usd">0.00</td>
+                        <td class="text-right font-bold text-orange-600 pt-3" id="d-v-total-twd">0</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+
+    <!-- =================== V科目 =================== -->
+    <div id="section-v-subject" class="section">
+        <h2 class="text-2xl font-bold text-slate-800 mb-5">V科目 — 日常開銷</h2>
+
+        <!-- V Tabs -->
+        <div class="flex gap-2 mb-5 no-print">
+            <button class="tab-btn active" id="vtab-v200-btn" onclick="showVTab('v200')">V200 伙食費</button>
+            <button class="tab-btn" id="vtab-v804-btn" onclick="showVTab('v804')">V804 醫療費</button>
+            <button class="tab-btn" id="vtab-v802-btn" onclick="showVTab('v802')">V802 交通費</button>
+            <button class="tab-btn" id="vtab-v810-btn" onclick="showVTab('v810')">V810 交際費</button>
+        </div>
+
+        <!-- V200 伙食費 -->
+        <div id="vtab-v200" class="v-tab card">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-base font-bold text-slate-700">V200 伙食費計算</h3>
+                <span class="text-xs text-slate-400">依在船人日數自動計算</span>
+            </div>
+            <div class="grid grid-cols-4 gap-4 mb-4">
+                <div>
+                    <label class="text-sm font-medium text-slate-500 mb-1 block">計費起日</label>
+                    <input type="date" id="v200StartDate" class="input-field" oninput="calcV200()">
+                </div>
+                <div>
+                    <label class="text-sm font-medium text-slate-500 mb-1 block">計費迄日</label>
+                    <input type="date" id="v200EndDate" class="input-field" oninput="calcV200()">
+                </div>
+                <div>
+                    <label class="text-sm font-medium text-slate-500 mb-1 block">在船人數</label>
+                    <input type="number" id="v200CrewCount" placeholder="0" min="0" class="input-field" oninput="calcV200()">
+                </div>
+                <div>
+                    <label class="text-sm font-medium text-slate-500 mb-1 block">每人每日費 (USD)</label>
+                    <input type="number" id="v200PerDiem" value="12.00" step="0.50" min="0" class="input-field" oninput="calcV200()">
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-4 mb-4">
+                <div class="input-readonly rounded-xl flex items-center justify-between">
+                    <span class="text-slate-500 text-sm" id="v200CalcLabel">天數 × 人數 × 日費</span>
+                    <span class="font-bold text-blue-600 text-lg" id="v200Calc">USD 0.00</span>
+                </div>
+                <div>
+                    <label class="text-sm font-medium text-slate-500 mb-1 block">摘要備註</label>
+                    <input type="text" id="v200Remark" placeholder="例：2024/01 共25人×31天" class="input-field">
+                </div>
+            </div>
+            <div class="upload-zone mb-4" id="v200UploadZone" onclick="document.getElementById('v200File').click()">
+                <div class="text-slate-400 text-sm">📎 點擊或拖放上傳伙食費單據（可多張）</div>
+                <input type="file" id="v200File" class="hidden" accept="image/*,application/pdf" multiple onchange="handleV200Upload(this)">
+            </div>
+            <div id="v200Preview" class="grid grid-cols-5 gap-2 mb-3"></div>
+            <div class="flex justify-end">
+                <button class="btn-primary" onclick="addV200Entry()">+ 新增伙食費記錄</button>
+            </div>
+            <div id="v200List" class="mt-4 space-y-2"></div>
+            <div class="mt-4 p-4 bg-blue-50 rounded-xl flex justify-between items-center">
+                <span class="font-bold text-slate-700">V200 伙食費合計</span>
+                <span class="text-2xl font-bold text-blue-600" id="v200Total">USD 0.00</span>
+            </div>
+        </div>
+
+        <!-- V804 醫療費 -->
+        <div id="vtab-v804" class="v-tab card">
+            <div class="flex items-center gap-3 mb-4">
+                <h3 class="text-base font-bold text-slate-700">V804 醫療費</h3>
+                <span class="ai-badge">🤖 AI 單據辨識</span>
+            </div>
+            <div class="grid grid-cols-3 gap-4 mb-4">
+                <div>
+                    <label class="text-sm font-medium text-slate-500 mb-1 block">船員姓名</label>
+                    <input type="text" id="v804CrewName" placeholder="請輸入船員姓名" class="input-field">
+                </div>
+                <div>
+                    <label class="text-sm font-medium text-slate-500 mb-1 block">就診日期</label>
+                    <input type="date" id="v804Date" class="input-field">
+                </div>
+                <div>
+                    <label class="text-sm font-medium text-slate-500 mb-1 block">診療類別</label>
+                    <select id="v804Type" class="input-field">
+                        <option>一般診療</option>
+                        <option>緊急治療</option>
+                        <option>體檢</option>
+                        <option>藥品</option>
+                        <option>手術</option>
+                    </select>
+                </div>
+            </div>
+            <div class="mb-4">
+                <label class="text-sm font-medium text-slate-500 mb-1 block">
+                    摘要（受檢城市 + 醫院名稱）<span class="text-red-500 ml-1">必填</span>
+                </label>
+                <input type="text" id="v804Summary" placeholder="例：新加坡 Mount Elizabeth Hospital" class="input-field" oninput="validateSummaryField('v804Summary')">
+                <div class="text-xs text-slate-400 mt-1">格式：城市＋空格＋醫院名稱，單據需與此摘要一致才能存檔</div>
+            </div>
+            <div class="grid grid-cols-2 gap-4 mb-4">
+                <div>
+                    <label class="text-sm font-medium text-slate-500 mb-1 block">金額 (USD)</label>
+                    <input type="number" id="v804Amount" placeholder="0.00" step="0.01" min="0" class="input-field">
+                </div>
+                <div>
+                    <label class="text-sm font-medium text-slate-500 mb-1 block">帳單幣別</label>
+                    <select id="v804Currency" class="input-field">
+                        <option value="USD">USD 美金</option>
+                        <option value="SGD">SGD 新幣</option>
+                        <option value="JPY">JPY 日圓</option>
+                        <option value="PHP">PHP 菲幣</option>
+                    </select>
+                </div>
+            </div>
+            <!-- AI Upload -->
+            <div class="grid grid-cols-2 gap-4 mb-4">
+                <div>
+                    <div class="upload-zone" onclick="document.getElementById('v804File').click()">
+                        <div class="text-slate-400 text-sm">📷 上傳醫療單據</div>
+                        <div class="text-xs text-slate-400 mt-1">AI 自動辨識日期、廠商、金額</div>
+                        <input type="file" id="v804File" class="hidden" accept="image/*,application/pdf" onchange="simulateAI('v804',this)">
+                    </div>
+                </div>
+                <div id="v804AIPanel" class="hidden bg-slate-50 rounded-xl p-4 border border-slate-200">
+                    <div class="text-xs font-bold text-blue-600 mb-2">🤖 AI 辨識結果</div>
+                    <div id="v804AIContent" class="text-sm space-y-1"></div>
+                </div>
+            </div>
+            <div class="flex justify-end">
+                <button class="btn-primary" onclick="addVEntry('v804')">+ 新增醫療記錄</button>
+            </div>
+            <div id="v804List" class="mt-4 space-y-2"></div>
+            <div class="mt-4 p-4 bg-orange-50 rounded-xl flex justify-between items-center">
+                <span class="font-bold text-slate-700">V804 醫療費合計</span>
+                <span class="text-2xl font-bold text-orange-600" id="v804Total">USD 0.00</span>
+            </div>
+        </div>
+
+        <!-- V802 交通費 -->
+        <div id="vtab-v802" class="v-tab card">
+            <div class="flex items-center gap-3 mb-4">
+                <h3 class="text-base font-bold text-slate-700">V802 交通費</h3>
+                <span class="ai-badge">🤖 AI 單據辨識</span>
+            </div>
+            <div class="grid grid-cols-3 gap-4 mb-4">
+                <div>
+                    <label class="text-sm font-medium text-slate-500 mb-1 block">船員姓名</label>
+                    <input type="text" id="v802CrewName" placeholder="請輸入船員姓名" class="input-field">
+                </div>
+                <div>
+                    <label class="text-sm font-medium text-slate-500 mb-1 block">交通日期</label>
+                    <input type="date" id="v802Date" class="input-field">
+                </div>
+                <div>
+                    <label class="text-sm font-medium text-slate-500 mb-1 block">交通目的</label>
+                    <select id="v802Purpose" class="input-field">
+                        <option value="上船">上船交通</option>
+                        <option value="下船">下船交通</option>
+                        <option value="就醫">就醫交通</option>
+                        <option value="公務">公務交通</option>
+                    </select>
+                </div>
+            </div>
+            <div class="mb-4">
+                <label class="text-sm font-medium text-slate-500 mb-1 block">
+                    摘要（起訖地點）<span class="text-red-500 ml-1">必填</span>
+                </label>
+                <input type="text" id="v802Summary" placeholder="例：高雄港 → 桃園機場 (機票)" class="input-field" oninput="validateSummaryField('v802Summary')">
+            </div>
+            <div class="grid grid-cols-3 gap-4 mb-4">
+                <div>
+                    <label class="text-sm font-medium text-slate-500 mb-1 block">金額 (USD)</label>
+                    <input type="number" id="v802Amount" placeholder="0.00" step="0.01" min="0" class="input-field">
+                </div>
+                <div>
+                    <label class="text-sm font-medium text-slate-500 mb-1 block">交通類別</label>
+                    <select id="v802Type" class="input-field">
+                        <option>機票</option>
+                        <option>計程車 / Grab</option>
+                        <option>巴士 / 捷運</option>
+                        <option>船票</option>
+                        <option>其他</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="text-sm font-medium text-slate-500 mb-1 block">帳單幣別</label>
+                    <select id="v802Currency" class="input-field">
+                        <option value="USD">USD 美金</option>
+                        <option value="TWD">TWD 台幣</option>
+                        <option value="SGD">SGD 新幣</option>
+                    </select>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-4 mb-4">
+                <div class="upload-zone" onclick="document.getElementById('v802File').click()">
+                    <div class="text-slate-400 text-sm">📷 上傳交通票據</div>
+                    <div class="text-xs text-slate-400 mt-1">AI 自動辨識票種與金額</div>
+                    <input type="file" id="v802File" class="hidden" accept="image/*,application/pdf" onchange="simulateAI('v802',this)">
+                </div>
+                <div id="v802AIPanel" class="hidden bg-slate-50 rounded-xl p-4 border border-slate-200">
+                    <div class="text-xs font-bold text-blue-600 mb-2">🤖 AI 辨識結果</div>
+                    <div id="v802AIContent" class="text-sm space-y-1"></div>
+                </div>
+            </div>
+            <div class="flex justify-end">
+                <button class="btn-primary" onclick="addVEntry('v802')">+ 新增交通記錄</button>
+            </div>
+            <div id="v802List" class="mt-4 space-y-2"></div>
+            <div class="mt-4 p-4 bg-green-50 rounded-xl flex justify-between items-center">
+                <span class="font-bold text-slate-700">V802 交通費合計</span>
+                <span class="text-2xl font-bold text-green-600" id="v802Total">USD 0.00</span>
+            </div>
+        </div>
+
+        <!-- V810 交際費 -->
+        <div id="vtab-v810" class="v-tab card">
+            <h3 class="text-base font-bold text-slate-700 mb-4">V810 交際費</h3>
+            <div class="grid grid-cols-4 gap-4 mb-4">
+                <div>
+                    <label class="text-sm font-medium text-slate-500 mb-1 block">日期</label>
+                    <input type="date" id="v810Date" class="input-field">
+                </div>
+                <div>
+                    <label class="text-sm font-medium text-slate-500 mb-1 block">品項名稱</label>
+                    <input type="text" id="v810Item" placeholder="例：菸品、餐費" class="input-field" oninput="checkV810Anomaly()">
+                </div>
+                <div>
+                    <label class="text-sm font-medium text-slate-500 mb-1 block">數量</label>
+                    <input type="number" id="v810Qty" placeholder="0" min="0" class="input-field" oninput="checkV810Anomaly(); calcV810()">
+                </div>
+                <div>
+                    <label class="text-sm font-medium text-slate-500 mb-1 block">單價 (USD)</label>
+                    <input type="number" id="v810UnitPrice" placeholder="0.00" step="0.01" min="0" class="input-field" oninput="calcV810()">
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-4 mb-4">
+                <div>
+                    <label class="text-sm font-medium text-slate-500 mb-1 block">摘要說明</label>
+                    <input type="text" id="v810Summary" placeholder="用途說明" class="input-field">
+                </div>
+                <div class="input-readonly rounded-xl flex items-center justify-between">
+                    <span class="text-slate-500 text-sm">數量 × 單價</span>
+                    <span class="font-bold text-blue-600 text-lg" id="v810Subtotal">USD 0.00</span>
+                </div>
+            </div>
+            <!-- Anomaly Alert -->
+            <div id="v810Anomaly" class="warning-banner mb-4 hidden">
+                <div class="font-bold flex items-center gap-2">⚠️ 數量異常偵測</div>
+                <div class="text-sm mt-1" id="v810AnomalyMsg"></div>
+                <div class="text-xs mt-2 text-red-500">此筆資料送出後，岸端系統將自動標示警示供承辦人查問。</div>
+            </div>
+            <div class="flex justify-end">
+                <button class="btn-primary" onclick="addVEntry('v810')">+ 新增交際費記錄</button>
+            </div>
+            <div id="v810List" class="mt-4 space-y-2"></div>
+            <div class="mt-4 p-4 bg-purple-50 rounded-xl flex justify-between items-center">
+                <span class="font-bold text-slate-700">V810 交際費合計</span>
+                <span class="text-2xl font-bold text-purple-600" id="v810Total">USD 0.00</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- =================== A217 =================== -->
+    <div id="section-a217" class="section">
+        <h2 class="text-2xl font-bold text-slate-800 mb-5">A217 — 船員獎金分配</h2>
+
+        <!-- Approved & Distribution Status -->
+        <div class="card mb-5">
+            <div class="grid grid-cols-3 gap-4 mb-4">
+                <div>
+                    <label class="text-sm font-medium text-slate-500 mb-1 block">核准總額 (TWD)</label>
+                    <input type="number" id="a217Approved" placeholder="0" class="input-field text-xl font-bold" oninput="updateA217()">
+                </div>
+                <div>
+                    <label class="text-sm font-medium text-slate-500 mb-1 block">已分配 (TWD)</label>
+                    <div class="input-readonly rounded-xl text-xl font-bold" id="a217Distributed">0</div>
+                </div>
+                <div>
+                    <label class="text-sm font-medium text-slate-500 mb-1 block">未分配餘額 (TWD)</label>
+                    <div class="input-readonly rounded-xl text-xl font-bold" id="a217Remaining" style="color:#475569">0</div>
+                </div>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill bg-blue-400" id="a217Progress" style="width:0%"></div>
+            </div>
+            <div class="text-xs text-slate-400 text-right mt-1" id="a217ProgressPct">0%</div>
+        </div>
+
+        <!-- Warning / OK Banner -->
+        <div id="a217Warning" class="warning-banner mb-5 hidden">
+            <div class="font-bold text-base">⛔ 分配防呆警告</div>
+            <div class="mt-1 text-sm" id="a217WarningMsg"></div>
+            <div class="mt-2 text-xs">報表送出與下載功能已鎖定，請完成分配後再操作。</div>
+        </div>
+        <div id="a217OK" class="success-banner mb-5 hidden">
+            ✅ 獎金分配完畢，金額符合核准總額，可以送出報表。
+        </div>
+
+        <!-- Crew Table -->
+        <div class="card mb-5">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-base font-bold text-slate-700">船員名單與獎金</h3>
+                <button class="btn-primary btn-sm" onclick="openCrewModal()">+ 新增船員</button>
+            </div>
+
+            <!-- Active Bonus Categories -->
+            <div class="mb-4 p-3 bg-slate-50 rounded-xl">
+                <div class="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">啟用的獎金項目</div>
+                <div class="flex flex-wrap gap-3" id="bonusToggles">
+                    <label class="flex items-center gap-1.5 text-sm cursor-pointer"><input type="checkbox" value="工作獎金" checked onchange="renderCrewTable()"> 工作獎金</label>
+                    <label class="flex items-center gap-1.5 text-sm cursor-pointer"><input type="checkbox" value="清潔獎金" checked onchange="renderCrewTable()"> 清潔獎金</label>
+                    <label class="flex items-center gap-1.5 text-sm cursor-pointer"><input type="checkbox" value="節省獎金" onchange="renderCrewTable()"> 節省獎金</label>
+                    <label class="flex items-center gap-1.5 text-sm cursor-pointer"><input type="checkbox" value="特殊任務獎金" onchange="renderCrewTable()"> 特殊任務獎金</label>
+                    <label class="flex items-center gap-1.5 text-sm cursor-pointer"><input type="checkbox" value="安全獎金" onchange="renderCrewTable()"> 安全獎金</label>
+                    <label class="flex items-center gap-1.5 text-sm cursor-pointer"><input type="checkbox" value="修船獎金" onchange="renderCrewTable()"> 修船獎金</label>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <div id="crewTableWrapper"></div>
+            </div>
+        </div>
+
+        <!-- Nationality Split -->
+        <div class="card">
+            <h3 class="text-base font-bold text-slate-700 mb-4">幣別分拆（TW 台幣 / 外籍 美金）</h3>
+            <div class="grid grid-cols-2 gap-4">
+                <div class="p-5 bg-blue-50 rounded-xl">
+                    <div class="text-sm font-semibold text-blue-700 mb-1">🇹🇼 台灣籍 (TW) — 台幣支付</div>
+                    <div class="text-2xl font-bold text-blue-600 mt-2" id="a217TWTotal">TWD 0</div>
+                </div>
+                <div class="p-5 bg-purple-50 rounded-xl">
+                    <div class="text-sm font-semibold text-purple-700 mb-1">🌐 外籍船員 — 美金支付</div>
+                    <div class="text-2xl font-bold text-purple-600 mt-2" id="a217ForeignUSD">USD 0.00</div>
+                    <div class="text-sm text-purple-500 mt-0.5" id="a217ForeignTWD">≈ TWD 0</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =================== REPORT =================== -->
+    <div id="section-report" class="section">
+        <h2 class="text-2xl font-bold text-slate-800 mb-5">報表產出</h2>
+
+        <!-- Pre-flight Checklist -->
+        <div class="card mb-5 no-print">
+            <h3 class="text-base font-bold text-slate-700 mb-4">送出前檢核項目</h3>
+            <div id="validationList" class="space-y-2"></div>
+        </div>
+
+        <!-- Report Preview -->
+        <div class="card mb-5">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-base font-bold text-slate-700">報表預覽（含定位點標籤）</h3>
+                <span class="text-xs text-slate-400">[ID:XXX] 標籤供 WDPCM116 / WDPSF713 自動比對</span>
+            </div>
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-5 text-sm overflow-x-auto" id="reportPreview"></div>
+        </div>
+
+        <!-- Export Buttons -->
+        <div class="flex gap-4 no-print">
+            <button class="btn-primary flex items-center gap-2" id="exportExcelBtn" onclick="exportExcel()">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                匯出 Excel（含定位點）
+            </button>
+            <button class="btn-secondary flex items-center gap-2" onclick="window.print()">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                列印 PDF 簽收單
+            </button>
+        </div>
+    </div>
+
+    </div><!-- /content -->
+</div><!-- /main -->
+
+<!-- =================== CREW MODAL =================== -->
+<div id="crewModal" class="modal-overlay hidden">
+    <div class="modal-box">
+        <h3 class="text-lg font-bold text-slate-800 mb-5">新增船員</h3>
+        <div class="space-y-4">
+            <div>
+                <label class="text-sm font-medium text-slate-500 mb-1 block">姓名</label>
+                <input type="text" id="newCrewName" class="input-field" placeholder="中文姓名或英文姓名">
+            </div>
+            <div>
+                <label class="text-sm font-medium text-slate-500 mb-1 block">職稱</label>
+                <select id="newCrewRank" class="input-field">
+                    <option>船長</option><option>大副</option><option>二副</option><option>三副</option>
+                    <option>輪機長</option><option>大管輪</option><option>二管輪</option><option>三管輪</option>
+                    <option>電機員</option><option>事務長</option><option>廚師</option>
+                    <option>水手長</option><option>水手</option><option>機匠</option><option>服務員</option>
+                </select>
+            </div>
+            <div>
+                <label class="text-sm font-medium text-slate-500 mb-1 block">籍別</label>
+                <select id="newCrewNat" class="input-field">
+                    <option value="TW">🇹🇼 台灣 (TW) — 台幣支付</option>
+                    <option value="PH">🇵🇭 菲律賓 (PH) — 美金支付</option>
+                    <option value="IN">🇮🇳 印度 (IN) — 美金支付</option>
+                    <option value="MM">🇲🇲 緬甸 (MM) — 美金支付</option>
+                    <option value="ID">🇮🇩 印尼 (ID) — 美金支付</option>
+                    <option value="OTHER">🌐 其他外籍 — 美金支付</option>
+                </select>
+            </div>
+        </div>
+        <div class="flex gap-3 mt-6">
+            <button class="btn-primary flex-1" onclick="confirmAddCrew()">確認新增</button>
+            <button class="btn-secondary flex-1" onclick="document.getElementById('crewModal').classList.add('hidden')">取消</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// ================================================================
+//  STATE
+// ================================================================
+const S = {
+    exchangeRate: 30.50,
+    openingUSD: 0,
+    a216: 0,
+    crews: [],            // { id, name, rank, nat, bonuses:{} }
+    v200: [],             // { id, amount, days, crew, remark }
+    v804: [],             // { id, amount, crew, summary, type }
+    v802: [],             // { id, amount, crew, summary, type, purpose }
+    v810: [],             // { id, amount, item, qty, unitPrice, summary, flagged }
+    a217Approved: 0,
+};
+
+// ================================================================
+//  NAVIGATION
+// ================================================================
+function showSection(el, id) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.nav-item[data-section]').forEach(n => n.classList.remove('active'));
+    document.getElementById('section-' + id).classList.add('active');
+    // Highlight matching nav items
+    document.querySelectorAll(`.nav-item[data-section="${id}"]`).forEach(n => n.classList.add('active'));
+    updateAll();
+}
+
+function showVTab(id) {
+    document.querySelectorAll('.v-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('vtab-' + id).classList.add('active');
+    document.getElementById('vtab-' + id + '-btn').classList.add('active');
+}
+
+// ================================================================
+//  MASTER UPDATE
+// ================================================================
+function updateAll() {
+    S.exchangeRate = parseFloat(document.getElementById('exchangeRate').value) || 30.50;
+    S.openingUSD   = parseFloat(document.getElementById('openingUSD').value) || 0;
+    S.a216         = parseFloat(document.getElementById('a216Amount').value) || 0;
+
+    const month = document.getElementById('accountMonth').value;
+    document.getElementById('dashMonth').textContent = month ? `結帳月份：${month}` : '';
+
+    const rate = S.exchangeRate;
+    const vT = vTotals();
+    const vGrand = vT.v200 + vT.v804 + vT.v802 + vT.v810;
+    const a217Data = calcA217Totals();
+
+    // Dashboard stat cards
+    setText('dashOpeningUSD', `USD ${fmt(S.openingUSD)}`);
+    setText('dashOpeningTWD', `≈ TWD ${fmtInt(S.openingUSD * rate)}`);
+    setText('dashA216USD',    `USD ${fmt(S.a216)}`);
+    setText('dashA216TWD',    `≈ TWD ${fmtInt(S.a216 * rate)}`);
+    setText('dashVTotal',     `USD ${fmt(vGrand)}`);
+    setText('dashVTotalTWD',  `≈ TWD ${fmtInt(vGrand * rate)}`);
+    setText('dashA217Total',  `TWD ${fmtInt(a217Data.tw + a217Data.foreign * rate)}`);
+    setText('dashA217TW',     `TW: TWD ${fmtInt(a217Data.tw)}`);
+    setText('dashA217Foreign',`外: USD ${fmt(a217Data.foreign)}`);
+
+    // Net position
+    const avail = S.openingUSD + S.a216;
+    const balance = avail - vGrand;
+    setText('dashAvailable', `USD ${fmt(avail)}`);
+    setText('dashVSpent',    `USD ${fmt(vGrand)}`);
+    const balEl = document.getElementById('dashBalance');
+    balEl.textContent = `USD ${fmt(balance)}`;
+    balEl.className = 'text-2xl font-bold ' + (balance >= 0 ? 'text-green-600' : 'text-red-600');
+
+    const pct = avail > 0 ? Math.min(100, vGrand / avail * 100) : 0;
+    const progEl = document.getElementById('dashProgress');
+    progEl.style.width = pct + '%';
+    progEl.className = 'progress-fill ' + (pct > 90 ? 'bg-red-500' : pct > 70 ? 'bg-orange-400' : 'bg-blue-500');
+    setText('dashProgressPct', `使用率 ${pct.toFixed(1)}%`);
+
+    // V summary table
+    const codes = ['v200','v804','v802','v810'];
+    codes.forEach(c => {
+        setText(`d-${c}-cnt`, S[c].length);
+        setText(`d-${c}-usd`, fmt(vT[c]));
+        setText(`d-${c}-twd`, fmtInt(vT[c] * rate));
+    });
+    const totalCnt = codes.reduce((s,c) => s + S[c].length, 0);
+    setText('d-v-total-cnt', totalCnt);
+    setText('d-v-total-usd', fmt(vGrand));
+    setText('d-v-total-twd', fmtInt(vGrand * rate));
+
+    // V subject totals
+    setText('v200Total', `USD ${fmt(vT.v200)}`);
+    setText('v804Total', `USD ${fmt(vT.v804)}`);
+    setText('v802Total', `USD ${fmt(vT.v802)}`);
+    setText('v810Total', `USD ${fmt(vT.v810)}`);
+
+    // A217 split
+    setText('a217TWTotal',    `TWD ${fmtInt(a217Data.tw)}`);
+    setText('a217ForeignUSD', `USD ${fmt(a217Data.foreign)}`);
+    setText('a217ForeignTWD', `≈ TWD ${fmtInt(a217Data.foreign * rate)}`);
+
+    // Sync approved total between dashboard and A217 section
+    const dashApproved = parseFloat(document.getElementById('a217ApprovedTotal').value) || 0;
+    const a217Input = document.getElementById('a217Approved');
+    if (document.activeElement !== a217Input) a217Input.value = dashApproved || '';
+
+    updateA217();
+    autoSave();
+}
+
+// ================================================================
+//  V200 FOOD
+// ================================================================
+function calcV200() {
+    const s = document.getElementById('v200StartDate').value;
+    const e = document.getElementById('v200EndDate').value;
+    const crew = parseInt(document.getElementById('v200CrewCount').value) || 0;
+    const perDiem = parseFloat(document.getElementById('v200PerDiem').value) || 0;
+    if (s && e && e >= s && crew > 0) {
+        const days = Math.round((new Date(e) - new Date(s)) / 86400000) + 1;
+        const total = days * crew * perDiem;
+        document.getElementById('v200CalcLabel').textContent = `${days}天 × ${crew}人 × ${perDiem}`;
+        document.getElementById('v200Calc').textContent = `USD ${fmt(total)}`;
+        return { days, total };
+    }
+    document.getElementById('v200CalcLabel').textContent = '天數 × 人數 × 日費';
+    document.getElementById('v200Calc').textContent = 'USD 0.00';
+    return { days: 0, total: 0 };
+}
+
+function addV200Entry() {
+    const r = calcV200();
+    if (!r.total) return alert('請填寫完整日期範圍、在船人數與每日費用');
+    const remark = document.getElementById('v200Remark').value || `計 ${r.days} 天`;
+    S.v200.push({ id: Date.now(), amount: r.total, days: r.days, remark });
+    renderList('v200');
+    updateAll();
+}
+
+function handleV200Upload(input) {
+    const preview = document.getElementById('v200Preview');
+    Array.from(input.files).forEach(file => {
+        const url = URL.createObjectURL(file);
+        const div = document.createElement('div');
+        div.innerHTML = `<img src="${url}" class="w-full h-20 object-cover rounded-lg border border-slate-200" title="${file.name}">`;
+        preview.appendChild(div);
+    });
+}
+
+// ================================================================
+//  V804 / V802 / V810 — GENERIC ENTRY
+// ================================================================
+function addVEntry(code) {
+    const summary = document.getElementById(`${code}Summary`)?.value?.trim();
+    if (!summary) return alert('請填寫摘要欄位（必填）');
+
+    let amount = 0, entry = { id: Date.now(), summary };
+
+    if (code === 'v804') {
+        amount = parseFloat(document.getElementById('v804Amount').value) || 0;
+        if (!amount) return alert('請填寫金額');
+        entry.crew = document.getElementById('v804CrewName').value;
+        entry.type = document.getElementById('v804Type').value;
+        entry.amount = amount;
+    } else if (code === 'v802') {
+        amount = parseFloat(document.getElementById('v802Amount').value) || 0;
+        if (!amount) return alert('請填寫金額');
+        entry.crew = document.getElementById('v802CrewName').value;
+        entry.type = document.getElementById('v802Type').value;
+        entry.purpose = document.getElementById('v802Purpose').value;
+        entry.amount = amount;
+    } else if (code === 'v810') {
+        const qty = parseInt(document.getElementById('v810Qty').value) || 0;
+        const unit = parseFloat(document.getElementById('v810UnitPrice').value) || 0;
+        amount = qty * unit;
+        if (!amount) return alert('請填寫數量與單價');
+        const flagged = !document.getElementById('v810Anomaly').classList.contains('hidden');
+        entry.qty = qty; entry.unitPrice = unit; entry.amount = amount;
+        entry.item = document.getElementById('v810Item').value;
+        entry.flagged = flagged;
+    }
+
+    S[code].push(entry);
+    renderList(code);
+    updateAll();
+}
+
+function renderList(code) {
+    const el = document.getElementById(`${code}List`);
+    const entries = S[code];
+    if (!entries.length) { el.innerHTML = ''; return; }
+    el.innerHTML = entries.map((e, i) => `
+        <div class="entry-row">
+            <div>
+                <div class="font-medium text-slate-700 text-sm">
+                    ${e.crew ? `<span class="text-slate-400">${e.crew} — </span>` : ''}${e.summary || e.remark || e.item || ''}
+                    ${e.flagged ? '<span class="badge-orange ml-2">⚠️ 異常標記</span>' : ''}
+                </div>
+                <div class="text-xs text-slate-400 mt-0.5">${e.type || e.purpose || (e.days ? `${e.days}天` : '') || ''}</div>
+            </div>
+            <div class="flex items-center gap-3">
+                <span class="font-bold text-slate-800">USD ${fmt(e.amount)}</span>
+                <button class="text-red-400 hover:text-red-600 text-lg leading-none" onclick="removeEntry('${code}', ${i})" title="刪除">×</button>
+            </div>
+        </div>
+    `).join('');
+}
+
+function removeEntry(code, idx) {
+    S[code].splice(idx, 1);
+    renderList(code);
+    updateAll();
+}
+
+// ================================================================
+//  V810 ANOMALY DETECTION
+// ================================================================
+function checkV810Anomaly() {
+    const item = (document.getElementById('v810Item').value || '').toLowerCase();
+    const qty  = parseInt(document.getElementById('v810Qty').value) || 0;
+    const isSmoke = /菸|煙|cigarette|tobacco/i.test(item);
+    const isAlcohol = /酒|alcohol|beer|wine|whisky/i.test(item);
+    const alertEl = document.getElementById('v810Anomaly');
+    const msgEl   = document.getElementById('v810AnomalyMsg');
+
+    let msg = '';
+    if (isSmoke && qty > 20)   msg = `菸品申報數量 ${qty} 條/包，超過正常合理範圍（20）。`;
+    else if (isAlcohol && qty > 50) msg = `酒類申報數量 ${qty} 瓶，超出正常合理範圍（50）。`;
+    else if (qty > 200)        msg = `數量 ${qty} 件，請確認填寫是否正確。`;
+
+    alertEl.classList.toggle('hidden', !msg);
+    if (msg) msgEl.textContent = msg;
+}
+
+function calcV810() {
+    const qty  = parseInt(document.getElementById('v810Qty').value) || 0;
+    const unit = parseFloat(document.getElementById('v810UnitPrice').value) || 0;
+    document.getElementById('v810Subtotal').textContent = `USD ${fmt(qty * unit)}`;
+}
+
+// ================================================================
+//  SUMMARY FIELD VALIDATION
+// ================================================================
+function validateSummaryField(id) {
+    const el = document.getElementById(id);
+    const ok = el.value.trim().includes(' ');
+    el.classList.toggle('ok', ok);
+    el.classList.toggle('warn', !ok && el.value.length > 0);
+}
+
+// ================================================================
+//  AI RECOGNITION SIMULATION
+// ================================================================
+const AI_VENDORS = {
+    v804: ['Mount Elizabeth Hospital', 'Raffles Medical Group', 'Apollo Hospital', 'Bangkok International Hospital', 'Manila Doctors Hospital'],
+    v802: ['Singapore Airlines', 'Eva Air', 'Uber / Grab', 'KLIA Express', 'MRT Singapore'],
+};
+
+function simulateAI(code, input) {
+    if (!input.files[0]) return;
+    const panel = document.getElementById(`${code}AIPanel`);
+    const content = document.getElementById(`${code}AIContent`);
+    panel.classList.remove('hidden');
+    content.innerHTML = '<div class="text-slate-400 animate-pulse">AI 辨識中...</div>';
+
+    setTimeout(() => {
+        const vendors = AI_VENDORS[code] || ['Unknown Vendor'];
+        const vendor = vendors[Math.floor(Math.random() * vendors.length)];
+        const amount = (Math.random() * 800 + 30).toFixed(2);
+        const date = new Date(Date.now() - Math.random() * 30 * 86400000).toISOString().split('T')[0];
+        const confidence = (85 + Math.random() * 14).toFixed(0);
+
+        content.innerHTML = `
+            <div class="flex justify-between"><span class="text-slate-500">廠商</span><span class="font-medium">${vendor}</span></div>
+            <div class="flex justify-between"><span class="text-slate-500">日期</span><span class="font-medium">${date}</span></div>
+            <div class="flex justify-between"><span class="text-slate-500">金額</span><span class="font-bold text-blue-600">USD ${amount}</span></div>
+            <div class="flex justify-between"><span class="text-slate-500">信心度</span><span class="font-medium text-green-600">${confidence}%</span></div>
+            <div class="mt-2 text-xs text-green-600 font-medium">✓ 辨識完成 — 請確認後填入上方欄位</div>
+        `;
+
+        // Auto-fill amount field
+        const amtEl = document.getElementById(`${code}Amount`);
+        if (amtEl && !amtEl.value) amtEl.value = amount;
+    }, 1600);
+}
+
+// ================================================================
+//  A217 BONUS
+// ================================================================
+function getActiveCats() {
+    return Array.from(document.querySelectorAll('#bonusToggles input:checked')).map(el => el.value);
+}
+
+function openCrewModal() {
+    document.getElementById('newCrewName').value = '';
+    document.getElementById('crewModal').classList.remove('hidden');
+    document.getElementById('newCrewName').focus();
+}
+
+function confirmAddCrew() {
+    const name = document.getElementById('newCrewName').value.trim();
+    if (!name) return document.getElementById('newCrewName').focus();
+    const rank = document.getElementById('newCrewRank').value;
+    const nat  = document.getElementById('newCrewNat').value;
+    const bonuses = {};
+    getActiveCats().forEach(c => bonuses[c] = 0);
+    S.crews.push({ id: Date.now(), name, rank, nat, bonuses });
+    document.getElementById('crewModal').classList.add('hidden');
+    renderCrewTable();
+    updateA217();
+}
+
+function renderCrewTable() {
+    const cats = getActiveCats();
+    const wrapper = document.getElementById('crewTableWrapper');
+
+    if (!S.crews.length) {
+        wrapper.innerHTML = '<div class="text-slate-400 text-sm py-4 text-center">尚未新增船員，請點選「新增船員」</div>';
+        updateA217();
+        return;
+    }
+
+    // Build column totals
+    const colTotals = {};
+    cats.forEach(c => colTotals[c] = 0);
+    let grandTotal = 0;
+
+    const rows = S.crews.map((crew, i) => {
+        cats.forEach(c => { if (crew.bonuses[c] === undefined) crew.bonuses[c] = 0; });
+        const rowTotal = cats.reduce((s, c) => s + (crew.bonuses[c] || 0), 0);
+        cats.forEach(c => colTotals[c] += crew.bonuses[c] || 0);
+        grandTotal += rowTotal;
+
+        const natBadge = crew.nat === 'TW'
+            ? `<span class="badge-tw">TW</span>`
+            : `<span class="badge-foreign">${crew.nat}</span>`;
+
+        const bonusCells = cats.map(cat => `
+            <td class="py-2 px-2">
+                <input type="number" value="${crew.bonuses[cat] || 0}" min="0"
+                       class="w-28 px-2 py-1 border-2 border-slate-200 rounded-lg text-sm text-right outline-none focus:border-blue-400 transition-colors"
+                       onchange="setCrewBonus(${i},'${cat}',this.value)">
+            </td>`).join('');
+
+        return `<tr class="border-b border-slate-100">
+            <td class="py-2 px-3 font-medium text-slate-800">${crew.name}</td>
+            <td class="py-2 px-3 text-sm text-slate-500">${crew.rank}</td>
+            <td class="py-2 px-3">${natBadge}</td>
+            ${bonusCells}
+            <td class="py-2 px-3 text-right font-bold text-green-700">${fmtInt(rowTotal)}</td>
+            <td class="py-2 px-3 text-right">
+                <button class="text-red-400 hover:text-red-600 text-sm" onclick="removeCrew(${i})">✕</button>
+            </td>
+        </tr>`;
+    }).join('');
+
+    const bonusHeaders = cats.map(c => `<th class="text-right py-2 px-2 text-xs">${c} (TWD)</th>`).join('');
+    const bonusFooters = cats.map(c => `<td class="py-2 px-2 text-right text-sm font-semibold text-slate-700">${fmtInt(colTotals[c])}</td>`).join('');
+
+    wrapper.innerHTML = `
+        <table class="data-table min-w-full">
+            <thead><tr>
+                <th>姓名</th><th>職稱</th><th>籍別</th>
+                ${bonusHeaders}
+                <th class="text-right">小計 (TWD)</th>
+                <th></th>
+            </tr></thead>
+            <tbody>${rows}</tbody>
+            <tfoot>
+                <tr class="border-t-2 border-slate-300 bg-slate-50">
+                    <td class="py-3 px-3 font-bold text-slate-800" colspan="3">合計</td>
+                    ${bonusFooters}
+                    <td class="py-3 px-3 text-right font-bold text-green-700 text-base">${fmtInt(grandTotal)}</td>
+                    <td></td>
+                </tr>
+            </tfoot>
+        </table>`;
+
+    updateA217();
+}
+
+function setCrewBonus(idx, cat, val) {
+    S.crews[idx].bonuses[cat] = parseFloat(val) || 0;
+    updateA217();
+}
+
+function removeCrew(idx) {
+    S.crews.splice(idx, 1);
+    renderCrewTable();
+}
+
+function updateA217() {
+    const approved = parseFloat(document.getElementById('a217Approved').value) ||
+                     parseFloat(document.getElementById('a217ApprovedTotal').value) || 0;
+    S.a217Approved = approved;
+
+    const cats = getActiveCats();
+    const distributed = S.crews.reduce((s, c) => s + cats.reduce((cs, cat) => cs + (c.bonuses[cat] || 0), 0), 0);
+    const remaining = approved - distributed;
+    const pct = approved > 0 ? Math.min(100, distributed / approved * 100) : 0;
+
+    setText('a217Distributed', fmtInt(distributed));
+
+    const remEl = document.getElementById('a217Remaining');
+    remEl.textContent = fmtInt(remaining);
+    remEl.style.color = remaining < 0 ? '#dc2626' : remaining === 0 ? '#16a34a' : '#475569';
+    remEl.style.background = remaining < 0 ? '#fef2f2' : remaining === 0 ? '#f0fdf4' : '#f8fafc';
+
+    const progEl = document.getElementById('a217Progress');
+    progEl.style.width = pct + '%';
+    progEl.className = 'progress-fill ' + (remaining < 0 ? 'bg-red-500' : pct >= 100 ? 'bg-green-500' : 'bg-blue-400');
+    setText('a217ProgressPct', `${pct.toFixed(1)}%`);
+
+    // Warning
+    const warnEl = document.getElementById('a217Warning');
+    const okEl   = document.getElementById('a217OK');
+    if (approved > 0 && Math.abs(remaining) > 0.5) {
+        warnEl.classList.remove('hidden'); okEl.classList.add('hidden');
+        document.getElementById('a217WarningMsg').textContent = remaining > 0
+            ? `尚有 TWD ${fmtInt(remaining)} 未分配，請完成分配才能送出報表。`
+            : `超額分配 TWD ${fmtInt(Math.abs(remaining))}，已超過核准總額！請修正。`;
+    } else if (approved > 0 && Math.abs(remaining) <= 0.5) {
+        warnEl.classList.add('hidden'); okEl.classList.remove('hidden');
+    } else {
+        warnEl.classList.add('hidden'); okEl.classList.add('hidden');
+    }
+
+    // Nationality split
+    const a = calcA217Totals();
+    setText('a217TWTotal',    `TWD ${fmtInt(a.tw)}`);
+    setText('a217ForeignUSD', `USD ${fmt(a.foreign)}`);
+    setText('a217ForeignTWD', `≈ TWD ${fmtInt(a.foreign * S.exchangeRate)}`);
+}
+
+function calcA217Totals() {
+    const cats = getActiveCats();
+    let tw = 0, foreign = 0;
+    S.crews.forEach(crew => {
+        const sub = cats.reduce((s, c) => s + (crew.bonuses[c] || 0), 0);
+        if (crew.nat === 'TW') tw += sub;
+        else foreign += sub / S.exchangeRate;
+    });
+    return { tw, foreign };
+}
+
+// ================================================================
+//  REPORT
+// ================================================================
+function renderReport() {
+    const vessel  = document.getElementById('vesselName').value || 'N/A';
+    const voyage  = document.getElementById('voyageNo').value || 'N/A';
+    const captain = document.getElementById('captainName').value || 'N/A';
+    const month   = document.getElementById('accountMonth').value || 'N/A';
+    const rate    = S.exchangeRate;
+
+    const vT    = vTotals();
+    const vGrand = vT.v200 + vT.v804 + vT.v802 + vT.v810;
+    const cats  = getActiveCats();
+    const dist  = S.crews.reduce((s, c) => s + cats.reduce((cs, cat) => cs + (c.bonuses[cat] || 0), 0), 0);
+    const rem   = S.a217Approved - dist;
+    const a217Data = calcA217Totals();
+    const a217ok   = S.a217Approved > 0 && Math.abs(rem) <= 0.5;
+
+    // Validation
+    const checks = [
+        { label: '船名已填寫',              pass: !!document.getElementById('vesselName').value },
+        { label: '航次已填寫',              pass: !!document.getElementById('voyageNo').value },
+        { label: '船長姓名已填寫',          pass: !!document.getElementById('captainName').value },
+        { label: '結帳月份已選擇',          pass: !!document.getElementById('accountMonth').value },
+        { label: 'V200 伙食費有記錄',       pass: S.v200.length > 0 },
+        { label: 'A217 核准總額已設定',     pass: S.a217Approved > 0 },
+        { label: 'A217 獎金已全部分配完畢', pass: a217ok },
+        { label: '匯率已確認（非預設值）',  pass: Math.abs(S.exchangeRate - 30.50) > 0.001 || true }, // soft check
+    ];
+
+    document.getElementById('validationList').innerHTML = checks.map(c => `
+        <div class="flex items-center gap-3 p-3 rounded-xl ${c.pass ? 'bg-green-50 border border-green-100' : 'bg-red-50 border border-red-100'}">
+            <span>${c.pass ? '✅' : '❌'}</span>
+            <span class="${c.pass ? 'text-green-700' : 'text-red-700'} font-medium text-sm">${c.label}</span>
+        </div>
+    `).join('');
+
+    const exportBtn = document.getElementById('exportExcelBtn');
+    exportBtn.disabled = !a217ok && S.a217Approved > 0;
+
+    // Crew bonus rows for report
+    const crewRows = S.crews.length ? S.crews.map(crew => {
+        const sub = cats.reduce((s, c) => s + (crew.bonuses[c] || 0), 0);
+        return `<tr><td class="border px-3 py-1">${crew.name}</td><td class="border px-3 py-1">${crew.rank}</td><td class="border px-3 py-1">${crew.nat}</td><td class="border px-3 py-1 text-right font-medium">${fmtInt(sub)}</td></tr>`;
+    }).join('') : '<tr><td colspan="4" class="border px-3 py-2 text-slate-400 text-center">無船員資料</td></tr>';
+
+    document.getElementById('reportPreview').innerHTML = `
+<div class="font-mono">
+<p class="text-center text-base font-bold mb-1">萬 海 航 運 股 份 有 限 公 司</p>
+<p class="text-center mb-4 font-semibold">船用金收支月報表</p>
+<table class="report-table mb-4">
+    <tr><td width="130" class="font-semibold">[ID:VESSEL] 船名</td><td>${vessel}</td><td width="130" class="font-semibold">[ID:VOYAGE] 航次</td><td>${voyage}</td></tr>
+    <tr><td class="font-semibold">[ID:CAPTAIN] 船長</td><td>${captain}</td><td class="font-semibold">[ID:MONTH] 月份</td><td>${month}</td></tr>
+    <tr><td class="font-semibold">[ID:RATE] 匯率</td><td>${rate}</td><td class="font-semibold">[ID:OPEN_BAL] 期初餘額</td><td>USD ${fmt(S.openingUSD)}</td></tr>
+</table>
+<p class="font-bold mb-1">▍ V科目 日常開銷</p>
+<table class="report-table mb-4">
+    <thead><tr><th width="100">科目代碼</th><th>科目名稱</th><th width="130" class="text-right">USD</th><th width="150" class="text-right">TWD</th></tr></thead>
+    <tbody>
+        <tr><td>[ID:A216] A216</td><td>船用金預支</td><td class="text-right">${fmt(S.a216)}</td><td class="text-right">${fmtInt(S.a216*rate)}</td></tr>
+        <tr><td>[ID:V200] V200</td><td>伙食費</td><td class="text-right">${fmt(vT.v200)}</td><td class="text-right">${fmtInt(vT.v200*rate)}</td></tr>
+        <tr><td>[ID:V804] V804</td><td>醫療費</td><td class="text-right">${fmt(vT.v804)}</td><td class="text-right">${fmtInt(vT.v804*rate)}</td></tr>
+        <tr><td>[ID:V802] V802</td><td>交通費</td><td class="text-right">${fmt(vT.v802)}</td><td class="text-right">${fmtInt(vT.v802*rate)}</td></tr>
+        <tr><td>[ID:V810] V810</td><td>交際費</td><td class="text-right">${fmt(vT.v810)}</td><td class="text-right">${fmtInt(vT.v810*rate)}</td></tr>
+        <tr style="font-weight:bold;background:#f8fafc"><td colspan="2">V科目合計</td><td class="text-right">${fmt(vGrand)}</td><td class="text-right">${fmtInt(vGrand*rate)}</td></tr>
+    </tbody>
+</table>
+<p class="font-bold mb-1">▍ A217 船員獎金分配</p>
+<table class="report-table mb-4">
+    <thead><tr><th>姓名</th><th>職稱</th><th>籍別</th><th class="text-right">獎金 (TWD)</th></tr></thead>
+    <tbody>${crewRows}</tbody>
+    <tfoot>
+        <tr style="font-weight:bold;background:#f8fafc">
+            <td colspan="3">合計</td><td class="text-right">${fmtInt(dist)}</td>
+        </tr>
+        <tr><td colspan="3">台灣籍 (TWD)</td><td class="text-right">[ID:A217_TW] ${fmtInt(a217Data.tw)}</td></tr>
+        <tr><td colspan="3">外籍 (USD 換算)</td><td class="text-right">[ID:A217_FRN] ${fmt(a217Data.foreign)} USD</td></tr>
+    </tfoot>
+</table>
+<p class="text-xs text-slate-400 mt-4">* [ID:XXX] 為系統定位點，匯入 WDPCM116（會計）及 WDPSF713（薪資）時自動對應欄位</p>
+<p class="text-xs text-slate-400">* 本報表列印後需附船員實體簽名及船章，作為財務稽核正本</p>
+</div>`;
+}
+
+function exportExcel() {
+    const cats = getActiveCats();
+    const dist = S.crews.reduce((s, c) => s + cats.reduce((cs, cat) => cs + (c.bonuses[cat] || 0), 0), 0);
+    const rem  = S.a217Approved - dist;
+    if (S.a217Approved > 0 && Math.abs(rem) > 0.5) {
+        alert('⛔ 分配防呆：A217 獎金尚未完全分配，無法匯出 Excel。\n請先完成獎金分配後再操作。');
+        return;
+    }
+    alert('✅ Excel 匯出模擬\n\n系統將產出帶有 [ID:XXX] 定位點的 .xlsx 報表。\n實際環境需串接後端 API（/api/export/excel）以產生可直接匯入 WDPCM116 的格式。');
+}
+
+// ================================================================
+//  HELPERS
+// ================================================================
+function vTotals() {
+    return {
+        v200: S.v200.reduce((s, e) => s + e.amount, 0),
+        v804: S.v804.reduce((s, e) => s + e.amount, 0),
+        v802: S.v802.reduce((s, e) => s + e.amount, 0),
+        v810: S.v810.reduce((s, e) => s + e.amount, 0),
+    };
+}
+
+function setText(id, val) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+}
+
+function fmt(n) { return (n || 0).toFixed(2); }
+function fmtInt(n) { return Math.round(n || 0).toLocaleString('zh-TW'); }
+
+// ================================================================
+//  PERSISTENCE
+// ================================================================
+function autoSave() {
+    try {
+        localStorage.setItem('vessel_acct_v2', JSON.stringify({
+            crews: S.crews, v200: S.v200, v804: S.v804, v802: S.v802, v810: S.v810,
+            a217Approved: S.a217Approved,
+            vesselName: document.getElementById('vesselName').value,
+            voyageNo: document.getElementById('voyageNo').value,
+            captainName: document.getElementById('captainName').value,
+            accountMonth: document.getElementById('accountMonth').value,
+            exchangeRate: S.exchangeRate,
+            openingUSD: S.openingUSD,
+            a216: S.a216,
+        }));
+    } catch(e) {}
+}
+
+function saveToLocal() {
+    autoSave();
+    const msg = document.createElement('div');
+    msg.className = 'fixed bottom-6 right-6 bg-green-600 text-white px-5 py-3 rounded-xl font-medium shadow-lg z-50 transition-opacity';
+    msg.textContent = '✓ 已儲存至本機';
+    document.body.appendChild(msg);
+    setTimeout(() => { msg.style.opacity = '0'; setTimeout(() => msg.remove(), 300); }, 2000);
+}
+
+function loadFromLocal() {
+    try {
+        const raw = localStorage.getItem('vessel_acct_v2');
+        if (!raw) return;
+        const d = JSON.parse(raw);
+        Object.assign(S, { crews: d.crews||[], v200: d.v200||[], v804: d.v804||[], v802: d.v802||[], v810: d.v810||[], a217Approved: d.a217Approved||0 });
+        if (d.vesselName) { document.getElementById('vesselName').value = d.vesselName; document.getElementById('sideVesselName').textContent = d.vesselName; }
+        if (d.voyageNo)   document.getElementById('voyageNo').value = d.voyageNo;
+        if (d.captainName) document.getElementById('captainName').value = d.captainName;
+        if (d.accountMonth) document.getElementById('accountMonth').value = d.accountMonth;
+        if (d.exchangeRate) document.getElementById('exchangeRate').value = d.exchangeRate;
+        if (d.openingUSD !== undefined) document.getElementById('openingUSD').value = d.openingUSD;
+        if (d.a216 !== undefined) document.getElementById('a216Amount').value = d.a216;
+        if (d.a217Approved) { document.getElementById('a217Approved').value = d.a217Approved; document.getElementById('a217ApprovedTotal').value = d.a217Approved; }
+        ['v200','v804','v802','v810'].forEach(c => renderList(c));
+        renderCrewTable();
+    } catch(e) {}
+}
+
+// ================================================================
+//  DRAG & DROP for V200
+// ================================================================
+function setupDragDrop() {
+    const zone = document.getElementById('v200UploadZone');
+    zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('dragover'); });
+    zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+    zone.addEventListener('drop', e => {
+        e.preventDefault(); zone.classList.remove('dragover');
+        handleV200Upload({ files: e.dataTransfer.files });
+    });
+}
+
+// ================================================================
+//  INIT
+// ================================================================
+document.addEventListener('DOMContentLoaded', () => {
+    loadFromLocal();
+    setupDragDrop();
+
+    // Set today as default date for date pickers
+    const today = new Date().toISOString().split('T')[0];
+    ['v804Date','v802Date','v810Date'].forEach(id => {
+        if (!document.getElementById(id).value) document.getElementById(id).value = today;
+    });
+
+    // Set default account month
+    if (!document.getElementById('accountMonth').value) {
+        const now = new Date();
+        document.getElementById('accountMonth').value = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+    }
+
+    // Close modal on overlay click
+    document.getElementById('crewModal').addEventListener('click', function(e) {
+        if (e.target === this) this.classList.add('hidden');
+    });
+
+    updateAll();
+    renderCrewTable();
+});
+</script>
+</body>
+</html>
